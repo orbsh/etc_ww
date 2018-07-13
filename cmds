@@ -1,0 +1,15 @@
+export ETCDCTL_API=3
+export ENDPOINTS=127.0.0.1:2379
+./etcd
+./etcd gateway start --endpoints=$ENDPOINTS
+./etcdctl put foo bar
+./etcdctl get foo
+url -L http://localhost:2379/v3beta/kv/range \
+    -X POST -d '{"key": "Zm9v"}'
+
+curl -L http://localhost:2379/v3alpha/kv/put \
+    -X POST -d '{"key": "Zm9v", "value": "YmFy"}'
+
+curl http://localhost:2379/v3alpha/watch \
+        -X POST -d '{"create_request": {"key":"Zm9v"} }' &
+
