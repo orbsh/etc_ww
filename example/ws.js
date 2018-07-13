@@ -3,7 +3,7 @@ const { NodeAdapter } = require('../adapter')
 const repl = require('repl')
 
 let ws = new NodeAdapter('ws://localhost:3379')
-let ws = new WebSocket('ws://localhost:3379')
+//let ws = new WebSocket('ws://localhost:3379')
 let a = new Etcdc(
     ws,
     ['a', 'b', 'c'],
