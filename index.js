@@ -79,7 +79,8 @@ let dispatcher = (conn, payload) => {
             }
             let u = agents.get(conn)
             for (let i of keys){
-                if (!await watchs.get(i)) {
+                let us = await watchs.get(i)
+                if (true) {
                     client.watch()
                         .key(i)
                         .create()
@@ -93,12 +94,12 @@ let dispatcher = (conn, payload) => {
                                 })
                                 .on('put', async res => {
                                     let v = res.value.toString()
-                                    let us = await watchs.get(i)
-                                    for (let u of us){
-                                        connections.get(u)
-                                            .sendUTF(JSON.stringify({
-                                                typ:'upd', key: i, val: v
-                                            }))
+                                    for (let ua of us.values()){
+                                        let u1 = connections.get(ua)
+                                        if (!u1) continue
+                                        u1.sendUTF(JSON.stringify({
+                                            typ:'upd', key: i, val: v
+                                        }))
                                     }
                                 })
                         })
