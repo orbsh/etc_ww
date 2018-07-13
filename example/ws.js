@@ -1,22 +1,10 @@
-const client = require('websocket').client()
 const { Etcdc } = require('../client')
+const { NodeAdapter } = require('../adapter')
+const repl = require('repl')
 
-class wsAdp {
-    constructor(url) {
-        this.ws = new client()
-        this.conn
-        this.ws.on('connect', (conn) => {
-            conn.on('message', this.onmessage)
-            this.conn = conn
-        })
-    }
-    send(...x){
-        this.conn.sendUTF(...x)
-    }
-}
-
+let ws = new NodeAdapter('ws://localhost:3379')
 let a = new Etcdc(
-    new wsAdp('ws://localhost:3379'),
+    ws,
     ['a', 'b', 'c'],
     {
         a: 1,
@@ -32,3 +20,6 @@ let a = new Etcdc(
 
     }
 )
+a.reg('foo', 'bar')
+
+repl.start('a > ').context.a = a

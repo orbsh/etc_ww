@@ -43,7 +43,7 @@ function objWalker (obj, fn, path=[]) {
     for ( let i of cr ) {
         let c = obj[i]
         if (typeof c === 'object') {
-            obj[i] = obj(c, fn, [...path, i])
+            obj[i] = objWalker(c, fn, [...path, i])
         } else {
             obj[i] = fn(path, i, c)
         }
