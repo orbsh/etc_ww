@@ -1,7 +1,34 @@
-a = new WebSocket('ws://localhost:3379')
+const client = require('websocket').client()
+const { Etcdc } = require('../client')
 
-a.onmessage = x => console.log(x.data)
+class wsAdp {
+    constructor(url) {
+        this.ws = new client()
+        this.conn
+        this.ws.on('connect', (conn) => {
+            conn.on('message', this.onmessage)
+            this.conn = conn
+        })
+    }
+    send(...x){
+        this.conn.sendUTF(...x)
+    }
+}
 
-a.send(JSON.stringify({typ:'reg', name:'foo', password:'bar'}))
+let a = new Etcdc(
+    new wsAdp('ws://localhost:3379'),
+    ['a', 'b', 'c'],
+    {
+        a: 1,
+        b: {
+            d: 4,
+            e: 5,
+            f: {
+                h: 6
+            },
+            g: [7,8,9]
+        },
+        c: [1,2,3]
 
-a.send(JSON.stringify({typ:'watch', keys:['/a']}))
+    }
+)

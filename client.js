@@ -50,3 +50,5 @@ function objWalker (obj, fn, path=[]) {
     }
     return obj
 }
+
+module.exports = { Etcdc }
