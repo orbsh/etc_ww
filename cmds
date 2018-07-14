@@ -13,3 +13,4 @@ curl -L http://localhost:2379/v3alpha/kv/put \
 curl http://localhost:2379/v3alpha/watch \
         -X POST -d '{"create_request": {"key":"Zm9v"} }' &
 
+~wh/etcd/etcdctl put a/b/c/c/1 123

@@ -66,7 +66,7 @@ let dispatcher = (conn, payload) => {
             agents.set(conn, name)
             connections.set(name, conn)
             conn.sendUTF(JSON.stringify({
-                typ: 'succ', msg: '注册成功'
+                typ: 'regSucc', msg: '注册成功'
             }))
         },
         async watch({keys}) {

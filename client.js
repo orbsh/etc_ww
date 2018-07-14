@@ -34,6 +34,9 @@ class Etcdc {
                 }
             }, this.cfg)
         }
+        if (typ==='regSucc') {
+            this.watchAll()
+        }
     }
     emit(typ, payload) {
         this.ws.send(JSON.stringify({typ, ...payload}))
@@ -41,6 +44,9 @@ class Etcdc {
     }
     reg(name, password) {
         this.emit('reg', {name, password})
+        return this
+    }
+    watchAll(){
         objWalker(this.cfg, (path, k, v) => {
             this.watch([...this.prefix, ...path, k].join('/'))
         })
