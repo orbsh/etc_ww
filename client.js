@@ -30,6 +30,14 @@ class Etcdc {
                     if (ix+1 === p.length) {
                         acc[x] = val[k]
                     } else {
+                        if (!acc[x]) {
+                            let n = parseInt(x)
+                            if (isNaN(n)) {
+                                acc[x] = {}
+                            } else {
+                                acc[n] = []
+                            }
+                        }
                         return acc[x]
                     }
                 }, this.cfg)
