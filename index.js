@@ -33,6 +33,7 @@ wsServer = new WebSocketServer({
 
 let connections = new Map()
 let agents = new WeakMap()
+const rmpfx = prefix => s => s.replace(new RegExp(`^${prefix}/`), '')
 let watchs = {}
 watchs.set = async (k, v) => {
     let old = await watchs.get(k) || new Set()
@@ -44,6 +45,7 @@ watchs.get = async k => {
     if (!r) return
     return new Set(JSON.parse(r))
 }
+
 let dispatcher = (conn, payload) => {
     let {typ, ...x} = payload
     ;({
@@ -69,7 +71,7 @@ let dispatcher = (conn, payload) => {
                 typ: 'regSucc', msg: '注册成功'
             }))
         },
-        async watch({keys}) {
+        async watch({prefix}) {
             // {typ: 'watch', keys: ['a','b']}
             if (!agents.has(conn)) {
                 conn.sendUTF(JSON.stringify({
@@ -77,37 +79,42 @@ let dispatcher = (conn, payload) => {
                 }))
                 return
             }
-            let u = agents.get(conn)
-            for (let i of keys){
-                let us = await watchs.get(i)
-                if (true) {
-                    client.watch()
-                        .key(i)
-                        .create()
-                        .then(watcher => {
-                            watcher
-                                .on('disconnected', () => {
 
-                                })
-                                .on('connected', () => {
+            if (true) {
+                client.watch()
+                    .prefix(prefix)
+                    .create()
+                    .then(watcher => {
+                        watcher
+                            .on('disconnected', () => {
 
-                                })
-                                .on('put', async res => {
-                                    let v = res.value.toString()
-                                    for (let ua of us.values()){
-                                        let u1 = connections.get(ua)
-                                        if (!u1) continue
-                                        u1.sendUTF(JSON.stringify({
-                                            typ:'upd', key: i, val: v
-                                        }))
-                                    }
-                                })
-                        })
-                }
-                watchs.set(i, u)
-                let v = await client.get(i).string()
-                conn.sendUTF(JSON.stringify({typ:'upd', key:i, val: v}))
+                            })
+                            .on('connected', () => {
+
+                            })
+                            .on('put', async res => {
+                                let k = rmpfx(prefix)(res.key.toString())
+                                let v = res.value.toString()
+                                let val = {[k]: v}
+                                let us = await watchs.get(prefix)
+                                for (let ua of us.values()){
+                                    let u1 = connections.get(ua)
+                                    if (!u1) continue
+                                    u1.sendUTF(JSON.stringify({
+                                        typ:'upd', prefix, val
+                                    }))
+                                }
+                            })
+                    })
             }
+            let u = agents.get(conn)
+            watchs.set(prefix, u)
+            let v = await client.getAll().prefix(prefix)
+            let val = {}
+            Object.keys(v).forEach(k => {
+                val[rmpfx(prefix)(k)] = v[k]
+            })
+            conn.sendUTF(JSON.stringify({typ:'upd', prefix, val}))
         }
 
     })[typ](x)

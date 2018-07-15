@@ -6,7 +6,7 @@ let ws = new NodeAdapter('ws://localhost:3379')
 //let ws = new WebSocket('ws://localhost:3379')
 let a = new Etcdc(
     ws,
-    ['a', 'b', 'c'],
+    ['a','b','c'],
     {
         a: 1,
         b: {
@@ -20,6 +20,7 @@ let a = new Etcdc(
         c: [1,2,3]
     }
 )
+
 a.reg('foo', 'bar')
 
 repl.start('a > ').context.a = a

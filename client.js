@@ -23,19 +23,22 @@ class Etcdc {
         if (typ==='succ') console.log(pld.msg)
         if (typ==='err') throw new Error(pld.msg)
         if (typ==='upd') {
-            let {key, val} = pld
-            let path = key.split('/').slice(this.prefix.length)
-            console.log(`${path} update: ${val}`)
-            path.reduce((acc, x, ix, p) => {
-                if (ix+1 === p.length) {
-                    acc[x] = val
-                } else {
-                    return acc[x]
-                }
-            }, this.cfg)
+            let {prefix, val} = pld
+            Object.keys(val).forEach(k => {
+                let path = k.split('/')
+                path.reduce((acc, x, ix, p) => {
+                    if (ix+1 === p.length) {
+                        acc[x] = val[k]
+                    } else {
+                        return acc[x]
+                    }
+                }, this.cfg)
+                console.log(`${path} update: ${val[k]}`)
+            })
         }
         if (typ==='regSucc') {
-            this.watchAll()
+            console.log(pld.msg)
+            this.watchPrefix()
         }
     }
     emit(typ, payload) {
@@ -44,6 +47,10 @@ class Etcdc {
     }
     reg(name, password) {
         this.emit('reg', {name, password})
+        return this
+    }
+    watchPrefix(){
+        this.emit('watch', {prefix: this.prefix.join('/')})
         return this
     }
     watchAll(){
