@@ -11,11 +11,11 @@ let data = {
     c: [1,2,3]
 }
 let ws = new WebSocket('ws://localhost:3379')
-let {init, dispatcher} = m({
+let {init, dispatcher} = a({
     name: 'foo',
     password: 'bar',
     prefix: 'a/b/c',
-    sender: x => ws.send(x)
+    sender: x => ws.send(JSON.stringify(x))
 })
 ws.onmessage = dispatcher(data)
 ws.onopen = init

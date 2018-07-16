@@ -1,6 +1,6 @@
 module.exports = ({name, password, prefix, sender}) => {
-    const regT = (name, password) => JSON.stringify({ typ: 'reg', name, password })
-    const watchT = (prefix) => JSON.stringify({ typ: 'watch', prefix })
+    const regT = (name, password) => ({ typ: 'reg', name, password })
+    const watchT = (prefix) => ({ typ: 'watch', prefix })
 
     const handler = {
         succ(pld) {
@@ -37,8 +37,8 @@ module.exports = ({name, password, prefix, sender}) => {
         }
     }
 
-    const dispatcher = cfg => msg => {
-        let {typ, ...pld} = JSON.parse(msg.data)
+    const dispatcher = (cfg, trans) => msg => {
+        let {typ, ...pld} = trans ? trans(msg) : JSON.parse(msg.data)
         handler[typ](pld, cfg)
     }
 
