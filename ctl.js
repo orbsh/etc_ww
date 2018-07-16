@@ -95,7 +95,7 @@ async function handler({repl, config, upload, output, level, host, port, args:[p
 
 program
   .version('0.1.0')
-  .option('-r, --repl', '交互模式')
+  .option('-r, --repl', '交互模式: h() for help')
   .option('-u, --upload <path>', '上传配置')
   .option('-o, --output <path>', '输出结果')
   .option('-l, --level <n>', 'Yaml 展开层级')
