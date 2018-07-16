@@ -1,3 +1,5 @@
+const fill = require('./fillObject')
+
 module.exports = ({name, password, prefix, sender}) => {
     const regT = (name, password) => ({ typ: 'reg', name, password })
     const watchT = (prefix) => ({ typ: 'watch', prefix })
@@ -13,21 +15,7 @@ module.exports = ({name, password, prefix, sender}) => {
             let {prefix, val} = pld
             Object.keys(val).forEach(k => {
                 let path = k.split('/')
-                path.reduce((acc, x, ix, p) => {
-                    if (ix+1 === p.length) {
-                        acc[x] = val[k]
-                    } else {
-                        if (!acc[x]) {
-                            let n = parseInt(x)
-                            if (isNaN(n)) {
-                                acc[x] = {}
-                            } else {
-                                acc[n] = []
-                            }
-                        }
-                        return acc[x]
-                    }
-                }, cfg)
+                fill(cfg, path, val[k])
                 console.log(`${path} update: ${val[k]}`)
             })
         },
