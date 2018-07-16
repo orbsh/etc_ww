@@ -39,10 +39,9 @@ function outputToFile(f, txt, level) {
 }
 
 function put(client) {
-    return async function(prefix, ph) {
-        let pl = loadCfg(getPath(ph))
+    return async function(prefix, obj) {
         let w = []
-        walkObj(pl, async (path, k, v)=>{
+        walkObj(obj, async (path, k, v)=>{
             w.push({k: [prefix, ...path, k].join('/'), v})
         })
         await Promise.all(w.map(({k,v}) =>
@@ -51,14 +50,14 @@ function put(client) {
 }
 
 function get(client) {
-    return async function(prefix, output, level) {
-        let r = await client.get(prefix), o = {}
+    return async function(prefix) {
+        let r = await client.get(prefix), obj = {}
         let {pfx, val} = r
         Object.keys(val).forEach(k => {
             let path = k.split('/')
-            fillObj(o, path, val[k])
+            fillObj(obj, path, val[k])
         })
-        outputToFile(output, o, level)
+        return obj
     }
 }
 
@@ -80,11 +79,16 @@ async function handler({repl, config, upload, output, level, host, port, args:[p
     if (repl) {
         let repl = require('repl')
         let r = repl.start('p,g > ')
-        Object.assign(r.context, {p, g})
+        const h = () => console.log(`
+        p<put>(prefix, cfg)
+        g<get>(prefix)
+        `)
+        Object.assign(r.context, {p, g, h})
     } else if (upload) {
-        await p(prefix, upload)
+        await p(prefix, loadCfg(getPath(upload)))
     } else {
-        await g(prefix, output, level)
+        let obj = await g(prefix)
+        outputToFile(output, obj, level)
     }
 }
 
