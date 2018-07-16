@@ -38,8 +38,32 @@ function outputToFile(f, txt, level) {
     }
 }
 
-async function handler({config, upload, output, level, host, port, args:[prefix]}) {
-    if (!prefix) {
+function put(client) {
+    return async function(prefix, ph) {
+        let pl = loadCfg(getPath(ph))
+        let w = []
+        walkObj(pl, async (path, k, v)=>{
+            w.push({k: [prefix, ...path, k].join('/'), v})
+        })
+        await Promise.all(w.map(({k,v}) =>
+          async() => await client.put(k).value(v) ))
+    }
+}
+
+function get(client) {
+    return async function(prefix, output, level) {
+        let r = await client.get(prefix), o = {}
+        let {pfx, val} = r
+        Object.keys(val).forEach(k => {
+            let path = k.split('/')
+            fillObj(o, path, val[k])
+        })
+        outputToFile(output, o, level)
+    }
+}
+
+async function handler({repl, config, upload, output, level, host, port, args:[prefix]}) {
+    if (!prefix && !repl) {
         console.log('必须指定前缀!')
         return
     } else {
@@ -51,28 +75,23 @@ async function handler({config, upload, output, level, host, port, args:[prefix]
     if (port) cfg.port = port
 
     const client = new Etcd3(cfg)
+    let p = put(client), g = get(client)
 
-    if (upload) {
-        let pl = loadCfg(getPath(upload))
-        let w = []
-        walkObj(pl, async (path, k, v)=>{
-            w.push({k: [prefix, ...path, k].join('/'), v})
-        })
-        await Promise.all(w.map(({k,v}) =>
-          async() => await client.put(k).value(v) ))
+    if (repl) {
+        let repl = require('repl')
+        let r = repl.start('> ')
+        Object.assign(r.context, {p, g})
+    } else if (upload) {
+        await p(prefix, upload)
     } else {
-        let r = await client.get(prefix), o = {}
-        let {prefix, val} = r
-        Object.keys(val).forEach(k => {
-            let path = k.split('/')
-            fillObj(o, path, val[k])
-        })
-        outputToFile(output, o, level)
+        await g(prefix, output, level)
     }
 }
 
+
 program
   .version('0.1.0')
+  .option('-r, --repl', '交互模式')
   .option('-u, --upload <path>', '上传配置')
   .option('-o, --output <path>', '输出结果')
   .option('-l, --level <n>', 'Yaml 展开层级')
