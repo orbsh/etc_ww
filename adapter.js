@@ -1,30 +1,48 @@
-const WebSocketClient = require('websocket').client
+module.exports = ({name, password, prefix, sender}) => {
+    const regT = (name, password) => JSON.stringify({ typ: 'reg', name, password })
+    const watchT = (prefix) => JSON.stringify({ typ: 'watch', prefix })
 
-class NodeAdapter {
-    constructor(url, ...x) {
-        let client = new WebSocketClient()
-        this.ws = client
-        this.conn = null
-        let that = this
-        client.on('connect', function(conn) {
-            console.log('WebSocket Client Connected');
-            conn.on('error', function(error) {
-                console.log("Connection Error: " + error.toString());
-            });
-            conn.on('close', function() {
-                console.log('echo-protocol Connection Closed');
-            });
-            conn.on('message', that.onmessage)
-            that.conn = conn
-        })
-        this.ws.connect(url, ...x)
-    }
-    send(...x){
-        if (this.conn.connected) {
-            this.conn.sendUTF(...x)
+    const handler = {
+        succ(pld) {
+            console.log(pld.msg)
+        },
+        err(pld) {
+            throw new Error(pld.msg)
+        },
+        upd(pld, cfg) {
+            let {prefix, val} = pld
+            Object.keys(val).forEach(k => {
+                let path = k.split('/')
+                path.reduce((acc, x, ix, p) => {
+                    if (ix+1 === p.length) {
+                        acc[x] = val[k]
+                    } else {
+                        if (!acc[x]) {
+                            let n = parseInt(x)
+                            if (isNaN(n)) {
+                                acc[x] = {}
+                            } else {
+                                acc[n] = []
+                            }
+                        }
+                        return acc[x]
+                    }
+                }, cfg)
+                console.log(`${path} update: ${val[k]}`)
+            })
+        },
+        async regSucc(pld) {
+            console.log(pld.msg)
+            await sender(watchT(prefix))
         }
-        return this
     }
-}
 
-module.exports = { NodeAdapter }
+    const dispatcher = cfg => msg => {
+        let {typ, ...pld} = JSON.parse(msg.data)
+        handler[typ](pld, cfg)
+    }
+
+    const init = async conn => await sender(regT(name, password))
+
+    return {init, dispatcher}
+}
