@@ -54,9 +54,12 @@ async function handler({config, upload, output, level, host, port, args:[prefix]
 
     if (upload) {
         let pl = loadCfg(getPath(upload))
+        let w = []
         walkObj(pl, async (path, k, v)=>{
-            await client.put([prefix, ...path, k].join('/')).value(v)
+            w.push({k: [prefix, ...path, k].join('/'), v})
         })
+        await Promise.all(w.map(({k,v}) =>
+          async() => await client.put(k).value(v) ))
     } else {
         let r = await client.get(prefix), o = {}
         let {prefix, val} = r
