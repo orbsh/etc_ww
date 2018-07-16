@@ -79,7 +79,7 @@ async function handler({repl, config, upload, output, level, host, port, args:[p
 
     if (repl) {
         let repl = require('repl')
-        let r = repl.start('> ')
+        let r = repl.start('p,g > ')
         Object.assign(r.context, {p, g})
     } else if (upload) {
         await p(prefix, upload)
