@@ -1,6 +1,6 @@
 const fill = require('./fillObject')
 
-module.exports = ({name, password, prefix, sender}) => {
+module.exports = ({name, password, prefix, sender, updater}) => {
     const regT = (name, password) => ({ typ: 'reg', name, password })
     const watchT = (prefix) => ({ typ: 'watch', prefix })
 
@@ -11,12 +11,14 @@ module.exports = ({name, password, prefix, sender}) => {
         err(pld) {
             throw new Error(pld.msg)
         },
-        upd(pld, cfg) {
+        async upd(pld, cfg) {
             let {prefix, val} = pld
             Object.keys(val).forEach(k => {
                 let path = k.split('/')
                 fill(cfg, path, val[k])
-                console.log(`${path} update: ${val[k]}`)
+                if (typeof updater==='function') {
+                    await updater(path, val[k])
+                }
             })
         },
         async regSucc(pld) {
