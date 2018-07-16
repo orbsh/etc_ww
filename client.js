@@ -1,6 +1,5 @@
-const adapter = require('./adapter')
+const adapter = require('./lib/adapter')
 const WebSocketClient = require('websocket').client
-
 
 module.exports = ({cfg, url='ws://localhost:3379', name, password, prefix, updater}) => {
     function reconnect(e) {

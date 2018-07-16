@@ -5,6 +5,8 @@ const fs = require('fs')
     , toml = require('toml')
     , yaml = require('js-yaml')
     , CWD = process.cwd()
+    , walkObj = require('./lib/walkObject')
+    , fillObj = require('./lib/fillObject')
 
 const loaders = {
     '.json'(path) {
@@ -52,10 +54,17 @@ async function handler({config, upload, output, level, host, port, args:[prefix]
 
     if (upload) {
         let pl = loadCfg(getPath(upload))
-        await client.put(prefix).value(pl)
+        walkObj(pl, (path, k, v)=>{
+            await client.put([prefix, ...path, k].join('/')).value(v)
+        })
     } else {
-        let r = await client.get(prefix)
-        outputToFile(output, r, level)
+        let r = await client.get(prefix), o = {}
+        let {prefix, val} = r
+        Object.keys(val).forEach(k => {
+            let path = k.split('/')
+            fillObj(o, path, val[k])
+        })
+        outputToFile(output, o, level)
     }
 }
 

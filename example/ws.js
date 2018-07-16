@@ -1,4 +1,4 @@
-const adapter = require('../adapter')
+const adapter = require('../lib/adapter')
 const WebSocketClient = require('websocket').client
 const repl = require('repl')
 const r = repl.start('==> ')
