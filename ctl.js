@@ -94,31 +94,14 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
                 console.log(child_process.execSync(x).toString())
             }
         })
-
-        class PlaceHolder {
-            constructor(prefix) {
-                this.prefix = prefix
-            }
-            r(prefix) {
-                this.prefix = prefix
-                return this
-            }
-            async p() {
-                console.log(await p(prefix, this._))
-                return this
-            }
-            async g() {
-                this._ = await g(prefix)
-                console.log($)
-                return this
-            }
-            valueOf() {
-                return this._
-            }
-        }
-
-        const $ = new PlaceHolder(prefix)
-        Object.assign(r.context, {p, g, h, $})
+        r.defineCommand('g', async pfx => {
+            $ = await g(pfx || prefix)
+            console.log($)
+        } )
+        r.defineCommand('p', async pfx => {
+            console.log(await p(pfx || prefix, $))
+        })
+        Object.assign(r.context, {p, g, h})
     } else if (upload) {
         await p(prefix, loadCfg(getPath(upload)))
     } else {
