@@ -97,11 +97,22 @@ let dispatcher = (conn, payload) => {
                                 let v = res.value.toString()
                                 let val = {[k]: v}
                                 let us = await watches.get(prefix)
-                                for (let ua of us.values()){
-                                    let u1 = connections.get(ua)
-                                    if (!u1) continue
-                                    u1.sendUTF(JSON.stringify({
+                                for (let user of us.values()){
+                                    let conn = connections.get(user)
+                                    if (!conn) continue
+                                    conn.sendUTF(JSON.stringify({
                                         typ:'upd', prefix, val
+                                    }))
+                                }
+                            })
+                            .on('delete', async res => {
+                                let key = rmpfx(prefix)(res.key.toString())
+                                let us = await watches.get(prefix)
+                                for (let user of us.values()){
+                                    let conn = connections.get(user)
+                                    if (!conn) continue
+                                    conn.sendUTF(JSON.stringify({
+                                        typ:'del', prefix, key
                                     }))
                                 }
                             })

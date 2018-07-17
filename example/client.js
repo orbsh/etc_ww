@@ -9,8 +9,8 @@ let cfg = client({
     name: 'foo',
     password: 'bar',
     prefix: 'test/etcd_ww',
-    async updater(k, v) {
-        console.log('update: ',k, v)
+    async updater(t, k, v) {
+        console.log(t, ':', k, v)
     }
 })
 
