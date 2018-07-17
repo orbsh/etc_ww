@@ -16,6 +16,7 @@
     "livescript": "^1.5.0",
     "lodash": "^4.17.10",
     "prelude-ls": "^1.1.2",
+    "shelljs": "^0.8.2",
     "toml": "^2.3.3",
     "websocket": "^1.0.26"
   }
