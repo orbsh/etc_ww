@@ -64,7 +64,7 @@ function get(client) {
     }
 }
 
-async function handler({repl, config, upload, output, level, hosts, args:[prefix]}) {
+async function handler({repl, config, upload, output, level, hosts, args:[prefix], livescript}) {
     if (prefix) {
         console.log('prefix :> ', prefix)
     } else {
@@ -82,10 +82,29 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
         let { diff } = require('deep-diff')
         let { cloneDeep } = require('lodash')
         let rl = require('repl')
-        let r = rl.start({
-            prompt: '> ',
-            useGlobal: true
-        })
+        let r
+        if (livescript) {
+            const vm = require('vm')
+            const lsc = require('livescript')
+            r = rl.start({
+                prompt: '|> ',
+                eval: function(code, context, file, cb){
+                    try {
+                        code = lsc.compile(code, {filename: file, bare: true})
+                        let script = new vm.Script(code)
+                        cb(null, script.runInContext(vm.createContext(context)))
+                    } catch (err) {
+                        cb(err)
+                    }
+                },
+                useGlobal: true
+            })
+        } else {
+            r = rl.start({
+                prompt: '> ',
+                useGlobal: true
+            })
+        }
         const h = () => console.log(`
         put: p(prefix, cfg)
         get: g(prefix)
@@ -138,6 +157,7 @@ program
   .option('-l, --level <n>', 'Yaml 展开层级')
   .option('-c, --config <path>', '指定配置文件')
   .option('-h, --host <host>', 'etcd 服务器地址:端口')
+  .option('-s, --livescript', 'livescript')
   .parse(process.argv);
 
 

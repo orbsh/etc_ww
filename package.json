@@ -13,6 +13,7 @@
     "deep-diff": "^1.0.1",
     "etcd3": "^0.2.11",
     "js-yaml": "^3.12.0",
+    "livescript": "^1.5.0",
     "lodash": "^4.17.10",
     "toml": "^2.3.3",
     "websocket": "^1.0.26"
