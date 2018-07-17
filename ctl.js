@@ -104,20 +104,21 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
         } )
         r.defineCommand('p', async pfx => {
             let px = pfx || prefix
-            x = diff(origin, ls)
+            let x = diff(origin, ls)
+            if (!x) return
             let ps = x.map(({kind, path, rhs, index, item}) => {
                 let po = index ? [...path, index] : path
                 let k = [px, ...po].join('/')
                 if (item && item.kind === 'D' || kind==='D') {
-                    console.log(k)
-                    //return client.delete(k)
+                    console.log('del', k)
+                    return client.delete().key(k).exec()
                 } else {
-                    console.log(k, rhs)
-                    //return client.put(k).value(rhs)
+                    console.log('upd', k, rhs)
+                    return client.put(k).value(rhs)
                 }
             } )
-            //let rv = await Promise.all(ps)
-            //console.log(rv)
+            let rv = await Promise.all(ps)
+            origin = cloneDeep(ls)
         })
         Object.assign(r.context, {p, g, h})
     } else if (upload) {
