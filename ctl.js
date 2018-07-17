@@ -53,9 +53,10 @@ function put(client) {
         walkObj(obj, async (path, k, v)=>{
             w.push({k: [prefix, ...path, k].join('/'), v})
         })
-        for (let {k,v} of w) {
-            await client.put(k).value(boolToInt(v))
-        }
+
+        await client.stm().transact(tx => {
+            return Promise.all(w.map(({k,v}) => tx.put(k).value(boolToInt(v)) ))
+        })
     }
 }
 
@@ -121,27 +122,31 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
             let px = pfx || prefix
             let x = diff(origin, $)
             if (!x) return
-            let ps = x.map(({kind, path, rhs, index, item}) => {
-                let po = index ? [...path, index] : path
-                let k = [px, ...po].join('/')
-                if (item && item.kind === 'D' || kind==='D') {
-                    console.log('del', k)
-                    return client.delete().key(k).exec()
-                } else {
-                    console.log('upd', k, rhs)
-                    if (typeof rhs==='object') {
-                        let w = []
-                        walkObj(rhs, async (path1, k1, v)=>{
-                            if (v) w.push({k: [px, ...path, ...path1, k1].join('/'), v})
-                        })
-                        let ps1 = w.map(({k,v}) => client.put(k).value(boolToInt(v)) )
-                        return Promise.all(ps1)
+            let txs = client.stm().transact(tx => {
+                let ps = x.map(({kind, path, rhs, index, item}) => {
+                    let po = index ? [...path, index] : path
+                    let k = [px, ...po].join('/')
+                    if (item && item.kind === 'D' || kind==='D') {
+                        console.log('del', k)
+                        return tx.delete().key(k).exec()
                     } else {
-                        return client.put(k).value(boolToInt(rhs))
+                        console.log('upd', k, rhs)
+                        if (typeof rhs==='object') {
+                            let w = []
+                            walkObj(rhs, async (path1, k1, v)=>{
+                                if (v) w.push({k: [px, ...path, ...path1, k1].join('/'), v})
+                            })
+                            let ps1 = w.map(({k,v}) => tx.put(k).value(boolToInt(v)) )
+                            return Promise.all(ps1)
+                        } else {
+                            return tx.put(k).value(boolToInt(rhs))
+                        }
                     }
-                }
-            } )
-            let rv = await Promise.all(ps)
+                } )
+                return Promise.all(ps)
+            })
+
+            let rv = await txs
             origin = cloneDeep($)
         })
         r.defineCommand('d', () => {
