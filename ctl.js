@@ -79,6 +79,8 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
     let p = put(client), g = get(client)
 
     if (repl) {
+        let { diff } = require('deep-diff')
+        let { cloneDeep } = require('lodash')
         let rl = require('repl')
         let r = rl.start({
             prompt: '> ',
@@ -94,12 +96,28 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
                 console.log(child_process.execSync(x).toString())
             }
         })
+        let origin
         r.defineCommand('g', async pfx => {
-            $ = await g(pfx || prefix)
-            console.log($)
+            ls = await g(pfx || prefix)
+            origin = cloneDeep(ls)
+            console.log(ls)
         } )
         r.defineCommand('p', async pfx => {
-            console.log(await p(pfx || prefix, $))
+            let px = pfx || prefix
+            x = diff(origin, ls)
+            let ps = x.map(({kind, path, rhs, index, item}) => {
+                let po = index ? [...path, index] : path
+                let k = [px, ...po].join('/')
+                if (item && item.kind === 'D' || kind==='D') {
+                    console.log(k)
+                    //return client.delete(k)
+                } else {
+                    console.log(k, rhs)
+                    //return client.put(k).value(rhs)
+                }
+            } )
+            //let rv = await Promise.all(ps)
+            //console.log(rv)
         })
         Object.assign(r.context, {p, g, h})
     } else if (upload) {

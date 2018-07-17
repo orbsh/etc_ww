@@ -34,14 +34,14 @@ wsServer = new WebSocketServer({
 let connections = new Map()
 let agents = new WeakMap()
 const rmpfx = require('./lib/rmPrefix')
-let watchs = {}
-watchs.set = async (k, v) => {
-    let old = await watchs.get(k) || new Set()
+let watches = {}
+watches.set = async (k, v) => {
+    let old = await watches.get(k) || new Set()
     let n = JSON.stringify([...old.add(v)])
-    await client.put(`/watchs/${k}`).value(n)
+    await client.put(`watches/${k}`).value(n)
 }
-watchs.get = async k => {
-    let r = await client.get(`/watchs/${k}`)
+watches.get = async k => {
+    let r = await client.get(`watches/${k}`)
     if (!r) return
     return new Set(JSON.parse(r))
 }
@@ -51,11 +51,11 @@ let dispatcher = (conn, payload) => {
     ;({
         async reg({name, password}) {
             // {typ:'reg', name:'foo', password:''}
-            let token = await client.get(`/users/${name}`).string()
+            let token = await client.get(`users/${name}`).string()
             if (!token) {
                 let salt = Math.random().toString(36).slice(2,10)
                 let pwd = `${salt}:${verify(salt, password)}`
-                await client.put(`/users/${name}`).value(pwd)
+                await client.put(`users/${name}`).value(pwd)
             } else {
                 let [salt, pwd] = token.split(':')
                 if (verify(salt, password)!==pwd) {
@@ -96,7 +96,7 @@ let dispatcher = (conn, payload) => {
                                 let k = rmpfx(prefix)(res.key.toString())
                                 let v = res.value.toString()
                                 let val = {[k]: v}
-                                let us = await watchs.get(prefix)
+                                let us = await watches.get(prefix)
                                 for (let ua of us.values()){
                                     let u1 = connections.get(ua)
                                     if (!u1) continue
@@ -108,7 +108,7 @@ let dispatcher = (conn, payload) => {
                     })
             }
             let u = agents.get(conn)
-            watchs.set(prefix, u)
+            watches.set(prefix, u)
             let v = await client.getAll().prefix(prefix)
             let val = {}
             Object.keys(v).forEach(k => {
