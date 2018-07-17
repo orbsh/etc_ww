@@ -30,10 +30,10 @@ wsServer = new WebSocketServer({
     autoAcceptConnections: false
 });
 
+const rmpfx = require('./lib/rmPrefix')
 
 let connections = new Map()
 let agents = new WeakMap()
-const rmpfx = require('./lib/rmPrefix')
 let watches = {}
 watches.set = async (k, v) => {
     let old = await watches.get(k) || new Set()
@@ -46,6 +46,7 @@ watches.get = async k => {
     return new Set(JSON.parse(r))
 }
 
+let WATCH_SHOULD_INIT = true
 let dispatcher = (conn, payload) => {
     let {typ, ...x} = payload
     ;({
@@ -80,7 +81,8 @@ let dispatcher = (conn, payload) => {
                 return
             }
 
-            if (true) {
+            let whs = await watches.get(prefix)
+            if (WATCH_SHOULD_INIT || !whs) {
                 client.watch()
                     .prefix(prefix)
                     .create()
@@ -96,8 +98,7 @@ let dispatcher = (conn, payload) => {
                                 let k = rmpfx(prefix)(res.key.toString())
                                 let v = res.value.toString()
                                 let val = {[k]: v}
-                                let us = await watches.get(prefix)
-                                for (let user of us.values()){
+                                for (let user of whs.values()){
                                     let conn = connections.get(user)
                                     if (!conn) continue
                                     conn.sendUTF(JSON.stringify({
@@ -107,8 +108,7 @@ let dispatcher = (conn, payload) => {
                             })
                             .on('delete', async res => {
                                 let key = rmpfx(prefix)(res.key.toString())
-                                let us = await watches.get(prefix)
-                                for (let user of us.values()){
+                                for (let user of whs.values()){
                                     let conn = connections.get(user)
                                     if (!conn) continue
                                     conn.sendUTF(JSON.stringify({
@@ -117,6 +117,7 @@ let dispatcher = (conn, payload) => {
                                 }
                             })
                     })
+                WATCH_SHOULD_INIT = false
             }
             let u = agents.get(conn)
             watches.set(prefix, u)
