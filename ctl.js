@@ -86,13 +86,14 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
         if (livescript) {
             const vm = require('vm')
             const lsc = require('livescript')
+            const pld = require('prelude-ls')
             r = rl.start({
                 prompt: '|> ',
                 eval: function(code, context, file, cb){
                     try {
                         code = lsc.compile(code, {filename: file, bare: true})
                         let script = new vm.Script(code)
-                        cb(null, script.runInContext(vm.createContext(context)))
+                        cb(null, script.runInContext(vm.createContext(Object.assign(pld))))
                     } catch (err) {
                         cb(err)
                     }
