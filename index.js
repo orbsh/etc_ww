@@ -33,7 +33,7 @@ wsServer = new WebSocketServer({
 
 let connections = new Map()
 let agents = new WeakMap()
-const rmpfx = prefix => s => s.replace(new RegExp(`^${prefix}/`), '')
+const rmpfx = require('./lib/rmPrefix')
 let watchs = {}
 watchs.set = async (k, v) => {
     let old = await watchs.get(k) || new Set()

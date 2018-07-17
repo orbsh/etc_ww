@@ -7,6 +7,8 @@ const fs = require('fs')
     , CWD = process.cwd()
     , walkObj = require('./lib/walkObject')
     , fillObj = require('./lib/fillObject')
+    , rmpfx = require('./lib/rmPrefix')
+    , child_process = require('child_process')
 
 const loaders = {
     '.json'(path) {
@@ -26,7 +28,7 @@ function loadCfg(ph) {
     let ext = path.parse(ph).ext.toLowerCase()
     return loaders[ext](ph)
 }
-function dumpCfg(obj, lv=1){
+function dumpCfg(obj, lv=3){
     return yaml.dump(obj, { "flowLevel": lv })
 }
 function outputToFile(f, txt, level) {
@@ -44,45 +46,58 @@ function put(client) {
         walkObj(obj, async (path, k, v)=>{
             w.push({k: [prefix, ...path, k].join('/'), v})
         })
-        await Promise.all(w.map(({k,v}) =>
-          async() => await client.put(k).value(v) ))
+        let ps = w.map(({k,v}) => client.put(k).value(v) )
+        let r = await Promise.all(ps)
     }
 }
 
 function get(client) {
     return async function(prefix) {
-        let r = await client.get(prefix), obj = {}
-        let {pfx, val} = r
-        Object.keys(val).forEach(k => {
-            let path = k.split('/')
-            fillObj(obj, path, val[k])
+        let r = await client.getAll().prefix(prefix)
+        let obj = {}
+        Object.keys(r).forEach(k => {
+            let rk = rmpfx(prefix)(k)
+            let path = rk.split('/')
+            fillObj(obj, path, r[k])
         })
         return obj
     }
 }
 
-async function handler({repl, config, upload, output, level, host, port, args:[prefix]}) {
-    if (!prefix && !repl) {
-        console.log('必须指定前缀!')
-        return
-    } else {
+async function handler({config, upload, output, level, hosts, args:[prefix]}) {
+    if (prefix) {
         console.log('prefix :> ', prefix)
     }
 
-    let cfg = config ? loadCfg(getPath(config)) : {}
-    if (host) cfg.host = host
-    if (port) cfg.port = port
+    let cfg = config ? loadCfg(getPath(config)) : loadCfg(path.resolve(__dirname, 'conf.toml')).etcd
+    if (hosts) cfg.hosts = hosts
 
     const client = new Etcd3(cfg)
     let p = put(client), g = get(client)
 
-    if (repl) {
+    if (!prefix) {
         let repl = require('repl')
-        let r = repl.start('p,g > ')
+        let r = repl.start({
+            prompt: '> ',
+            useGlobal: true
+        })
         const h = () => console.log(`
         put: p(prefix, cfg)
         get: g(prefix)
         `)
+        r.defineCommand('[', {
+            help: '[',
+            action(x) {
+                console.log(child_process.execSync(x).toString())
+            }
+        })
+        r.defineCommand('g', async prefix => {
+            $ = await g(prefix)
+            console.log($)
+        } )
+        r.defineCommand('p', async prefix => {
+            console.log(await p(prefix, $))
+        })
         Object.assign(r.context, {p, g, h})
     } else if (upload) {
         await p(prefix, loadCfg(getPath(upload)))
@@ -95,13 +110,12 @@ async function handler({repl, config, upload, output, level, host, port, args:[p
 
 program
   .version('0.1.0')
-  .option('-r, --repl', '交互模式: h() for help')
+  .option('-r, --repl', '未指定前缀则使用交互模式: h() for help')
   .option('-u, --upload <path>', '上传配置')
   .option('-o, --output <path>', '输出结果')
   .option('-l, --level <n>', 'Yaml 展开层级')
   .option('-c, --config <path>', '指定配置文件')
-  .option('-h, --host <host>', 'etcd 服务器地址')
-  .option('-p, --port <port>', 'etcd 服务器端口')
+  .option('-h, --host <host>', 'etcd 服务器地址:端口')
   .parse(process.argv);
 
 
