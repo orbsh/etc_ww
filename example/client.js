@@ -8,7 +8,10 @@ let cfg = client({
     cfg: conf,
     name: 'foo',
     password: 'bar',
-    prefix: 'test/etcd_ww'
+    prefix: 'test/etcd_ww',
+    async updater(k, v) {
+        console.log('update: ',k, v)
+    }
 })
 
 r.context.cfg = cfg
