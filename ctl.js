@@ -40,14 +40,22 @@ function outputToFile(f, txt, level) {
     }
 }
 
+function boolToInt(v) {
+    if (typeof v==='boolean') {
+        v = v ? 1 : 0
+    }
+    return v
+}
+
 function put(client) {
     return async function(prefix, obj) {
         let w = []
         walkObj(obj, async (path, k, v)=>{
             w.push({k: [prefix, ...path, k].join('/'), v})
         })
-        let ps = w.map(({k,v}) => client.put(k).value(v) )
-        let r = await Promise.all(ps)
+        for (let {k,v} of w) {
+            await client.put(k).value(boolToInt(v))
+        }
     }
 }
 
@@ -126,10 +134,10 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
                         walkObj(rhs, async (path1, k1, v)=>{
                             if (v) w.push({k: [px, ...path, ...path1, k1].join('/'), v})
                         })
-                        let ps1 = w.map(({k,v}) => client.put(k).value(v) )
+                        let ps1 = w.map(({k,v}) => client.put(k).value(boolToInt(v)) )
                         return Promise.all(ps1)
                     } else {
-                        return client.put(k).value(rhs)
+                        return client.put(k).value(boolToInt(rhs))
                     }
                 }
             } )
