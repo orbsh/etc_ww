@@ -8,7 +8,7 @@ let cfg = client({
     cfg: conf,
     name: 'foo',
     password: 'bar',
-    prefix: 'test/etcd_ww',
+    prefix: 'pg_watcher',
     async updater(t, k, v) {
         console.log(t, ':', k, v)
     }

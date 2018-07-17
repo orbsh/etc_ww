@@ -105,13 +105,13 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
         })
         let origin
         r.defineCommand('g', async pfx => {
-            ls = await g(pfx || prefix)
-            origin = cloneDeep(ls)
-            console.log(ls)
+            $ = await g(pfx || prefix)
+            origin = cloneDeep($)
+            console.log($)
         } )
         r.defineCommand('p', async pfx => {
             let px = pfx || prefix
-            let x = diff(origin, ls)
+            let x = diff(origin, $)
             if (!x) return
             let ps = x.map(({kind, path, rhs, index, item}) => {
                 let po = index ? [...path, index] : path
@@ -121,11 +121,23 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
                     return client.delete().key(k).exec()
                 } else {
                     console.log('upd', k, rhs)
-                    return client.put(k).value(rhs)
+                    if (typeof rhs==='object') {
+                        let w = []
+                        walkObj(rhs, async (path1, k1, v)=>{
+                            if (v) w.push({k: [px, ...path, ...path1, k1].join('/'), v})
+                        })
+                        let ps1 = w.map(({k,v}) => client.put(k).value(v) )
+                        return Promise.all(ps1)
+                    } else {
+                        return client.put(k).value(rhs)
+                    }
                 }
             } )
             let rv = await Promise.all(ps)
-            origin = cloneDeep(ls)
+            origin = cloneDeep($)
+        })
+        r.defineCommand('d', () => {
+            diff(origin, $).map(x => console.log(x))
         })
         Object.assign(r.context, {p, g, h})
     } else if (upload) {
