@@ -64,9 +64,12 @@ function get(client) {
     }
 }
 
-async function handler({config, upload, output, level, hosts, args:[prefix]}) {
+async function handler({repl, config, upload, output, level, hosts, args:[prefix]}) {
     if (prefix) {
         console.log('prefix :> ', prefix)
+    } else {
+        console.log('必须指定前缀!')
+        return
     }
 
     let cfg = config ? loadCfg(getPath(config)) : loadCfg(path.resolve(__dirname, 'conf.toml')).etcd
@@ -75,9 +78,9 @@ async function handler({config, upload, output, level, hosts, args:[prefix]}) {
     const client = new Etcd3(cfg)
     let p = put(client), g = get(client)
 
-    if (!prefix) {
-        let repl = require('repl')
-        let r = repl.start({
+    if (repl) {
+        let rl = require('repl')
+        let r = rl.start({
             prompt: '> ',
             useGlobal: true
         })
@@ -91,14 +94,31 @@ async function handler({config, upload, output, level, hosts, args:[prefix]}) {
                 console.log(child_process.execSync(x).toString())
             }
         })
-        r.defineCommand('g', async prefix => {
-            $ = await g(prefix)
-            console.log($)
-        } )
-        r.defineCommand('p', async prefix => {
-            console.log(await p(prefix, $))
-        })
-        Object.assign(r.context, {p, g, h})
+
+        class PlaceHolder {
+            constructor(prefix) {
+                this.prefix = prefix
+            }
+            r(prefix) {
+                this.prefix = prefix
+                return this
+            }
+            async p() {
+                console.log(await p(prefix, this._))
+                return this
+            }
+            async g() {
+                this._ = await g(prefix)
+                console.log($)
+                return this
+            }
+            valueOf() {
+                return this._
+            }
+        }
+
+        const $ = new PlaceHolder(prefix)
+        Object.assign(r.context, {p, g, h, $})
     } else if (upload) {
         await p(prefix, loadCfg(getPath(upload)))
     } else {
@@ -110,7 +130,7 @@ async function handler({config, upload, output, level, hosts, args:[prefix]}) {
 
 program
   .version('0.1.0')
-  .option('-r, --repl', '未指定前缀则使用交互模式: h() for help')
+  .option('-r, --repl', '使用交互模式: h() for help')
   .option('-u, --upload <path>', '上传配置')
   .option('-o, --output <path>', '输出结果')
   .option('-l, --level <n>', 'Yaml 展开层级')
