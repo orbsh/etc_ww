@@ -124,12 +124,17 @@ async function handler({repl, config, upload, output, level, hosts, args:[prefix
             if (!x) return
             let txs = client.stm().transact(tx => {
                 let ps = x.map(({kind, path, rhs, index, item}) => {
+                    if(!rhs && !item) return
                     let po = index ? [...path, index] : path
                     let k = [px, ...po].join('/')
                     if (item && item.kind === 'D' || kind==='D') {
                         console.log('del', k)
                         return tx.delete().key(k).exec()
                     } else {
+                        if (item && item.kind==="N") {
+                            path.push(index)
+                            rhs = item.rhs
+                        }
                         console.log('upd', k, rhs)
                         if (typeof rhs==='object') {
                             let w = []
